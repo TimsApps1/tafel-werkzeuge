@@ -10,184 +10,274 @@
 :root{--bg:#121315;--panel:#1c1e21;--line:#33363b;--ink:#eceae4;--mute:#9a9da3;--red:#e3132b;--red2:#8a0716;--amber:#ffb000;--green:#2bd46a;--hz:repeating-linear-gradient(-45deg,#ffc400 0 26px,#111 26px 52px)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Barlow,system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
-.tape{height:18px;background:var(--hz);opacity:.25;transition:opacity .2s,height .2s;flex:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;transition:background .4s}
+body.alarm{background:#2a0008}
+.tape{position:fixed;left:0;right:0;height:18px;background:var(--hz);opacity:.25;z-index:5;transition:opacity .2s,transform .2s}
+.tape.top{top:0;transform-origin:top}.tape.bot{bottom:0;transform-origin:bottom}
 body.over .tape{opacity:.7}
-body.alarm .tape{opacity:1;height:42px;animation:slide .6s linear infinite}
+body.alarm .tape{opacity:1;transform:scaleY(3);animation:slide .6s linear 3}
 @keyframes slide{to{background-position:74px 0}}
-header{display:flex;align-items:center;gap:12px;padding:12px 20px;flex-wrap:wrap}
-.back{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;border-radius:8px;border:2px solid var(--line);text-decoration:none;font-weight:600;background:var(--panel);color:var(--ink)}
+header{display:flex;align-items:center;gap:12px;padding:30px 20px 12px;flex-wrap:wrap}
 h1{font:800 30px/1 "Barlow Condensed",sans-serif;margin:0;flex:1;text-transform:uppercase;letter-spacing:.02em}
+.back{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;border-radius:8px;border:2px solid var(--line);text-decoration:none;font-weight:600;background:var(--panel);color:var(--ink)}
 button,select{font:600 16px Barlow,sans-serif;min-height:48px;padding:0 18px;border-radius:8px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-button.main{background:var(--red);border-color:var(--red);color:#fff}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:20px;padding:0 20px 20px}
-#stage{background:radial-gradient(circle at 50% 38%,#26292d,var(--panel) 65%);border:2px solid var(--line);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:20px;position:relative;overflow:hidden}
-#stage::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(227,19,43,.55),rgba(227,19,43,0) 70%);opacity:0;pointer-events:none}
-body.alarm #stage::after{animation:pulse .5s ease-in-out infinite alternate}
+button.main{background:var(--red);border-color:var(--red);color:#fff;font-size:19px;padding:0 28px;min-height:56px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:20px;padding:0 20px 30px;align-items:start}
+
+#stage{position:sticky;top:30px;height:calc(100dvh - 130px);min-height:480px;border:2px solid var(--line);border-radius:16px;background:radial-gradient(circle at 30% 45%,#0c0d0f,#18191c 60%);overflow:hidden;container-type:inline-size;transition:border-color .2s,box-shadow .2s}
+#stage::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(227,19,43,.55),rgba(227,19,43,.12) 70%);opacity:0;pointer-events:none}
+body.alarm #stage{border-color:var(--red);box-shadow:0 0 0 4px var(--red),inset 0 0 160px rgba(255,0,30,.45)}
+body.alarm #stage::after{animation:pulse .45s ease-in-out 3 alternate forwards}
 @keyframes pulse{to{opacity:1}}
-#bell{width:clamp(230px,38vw,440px);aspect-ratio:1;position:relative;z-index:1}
-#bell svg{position:absolute;inset:-12%;width:124%;height:124%;overflow:visible}
-#gong{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:lighten;-webkit-mask-image:radial-gradient(circle,#000 58%,transparent 71%);mask-image:radial-gradient(circle,#000 58%,transparent 71%);filter:grayscale(1) brightness(.55);transition:filter .3s}
-body.calm #gong{filter:grayscale(.85) brightness(.7)}
-body.warn #gong{filter:grayscale(.3) brightness(.9)}
-body.over #gong{filter:none}
-body.alarm #gong{filter:saturate(1.35) brightness(1.15) contrast(1.1) drop-shadow(0 0 30px rgba(255,30,50,.8))}
-#bell .glow{opacity:0;transition:opacity .2s}
-body.warn #bell .glow{opacity:.3}
-body.over #bell .glow,body.alarm #bell .glow{opacity:1}
-#bell .waves{opacity:0}
-body.alarm #bell .waves{opacity:1;animation:waves .35s linear infinite}
-@keyframes waves{0%{opacity:1}100%{opacity:.2}}
-body.alarm #gong{animation:shake .09s linear infinite;transform-origin:50% 45%}
-@keyframes shake{0%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}100%{transform:rotate(-3deg)}}
-#status{font:800 clamp(34px,5.5vw,68px)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em;text-align:center;z-index:1;color:var(--mute)}
-body.calm #status{color:var(--ink)}body.warn #status{color:var(--amber)}body.over #status,body.alarm #status{color:var(--red)}
-body.alarm #status{color:#fff;text-shadow:0 0 24px var(--red)}
-#meter{width:min(100%,780px);display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:5px;padding:10px;background:#0b0c0d;border:2px solid var(--line);border-radius:10px;position:relative;z-index:1}
-.seg{height:clamp(34px,6vw,60px);border-radius:3px;background:#202326}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4}
+body.alarm #flash{animation:hit .35s ease-out 1}
+@keyframes hit{from{opacity:.8}to{opacity:0}}
+.wrap{position:relative;z-index:1;height:100%;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;align-content:center;gap:clamp(8px,2vh,22px);padding:24px}
+.info{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,2vh,20px);width:100%;text-align:center}
+@container (min-width:860px){
+  .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(48px,6cqw,96px);padding:24px clamp(24px,4cqw,64px)}
+  .info{align-items:flex-start;text-align:left}
+  #bell{width:min(44cqw,64dvh)!important}
+  #status{font-size:clamp(40px,min(11vh,5.6cqw),150px)}
+  body.alarm #status{font-size:clamp(56px,min(15vh,8cqw),190px)}
+}
+#bell{width:min(70cqw,34dvh);aspect-ratio:1;position:relative;transition:filter .3s}
+body.over #bell{filter:drop-shadow(0 0 20px rgba(227,19,43,.3))}
+body.alarm #bell{filter:drop-shadow(0 0 60px rgba(255,30,50,.85))}
+#bell svg{position:absolute;inset:-8%;width:116%;height:116%;overflow:visible}
+#gong{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-image:radial-gradient(circle,#000 44%,transparent 62%);mask-image:radial-gradient(circle,#000 44%,transparent 62%);filter:grayscale(1) brightness(.5);transition:filter .3s;transform-origin:50% 18%}
+body.calm #gong,body.good #gong{filter:grayscale(.85) brightness(.65)}
+body.warn #gong{filter:grayscale(.3) brightness(.85)}
+body.over #gong{filter:grayscale(.2) brightness(.8)}
+body.alarm #gong{filter:saturate(1.35) brightness(1.15) contrast(1.1);animation:ring .6s cubic-bezier(.36,.07,.19,.97) 3}
+@keyframes ring{0%,100%{transform:rotate(0)}12%{transform:rotate(-7deg)}24%{transform:rotate(6deg)}36%{transform:rotate(-4deg)}48%{transform:rotate(3deg)}60%{transform:rotate(-1deg)}72%{transform:rotate(0)}}
+.waves path{fill:none;stroke:#ff2d3f;stroke-width:7;stroke-linecap:round;opacity:0;transform-box:view-box;transform-origin:150px 150px}
+body.alarm .waves path{animation:wave .6s ease-out 3}
+body.alarm .waves path.o{animation-delay:.15s}
+@keyframes wave{from{opacity:1;transform:scale(.9)}to{opacity:0;transform:scale(1.25)}}
+#status{overflow-wrap:anywhere;font:800 clamp(40px,min(11vh,9cqw),150px)/.95 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.02em;color:var(--mute)}
+body.calm #status{color:var(--green)}body.warn #status{color:var(--amber)}body.over #status{color:#ff6a1a}body.good #status{color:var(--green)}
+body.alarm #status{color:#fff;letter-spacing:.05em;text-shadow:0 0 30px var(--red);animation:pop .45s ease-out 3 alternate}
+@keyframes pop{to{transform:scale(1.07)}}
+#sub{font:600 clamp(18px,3vh,32px)/1.2 Barlow,sans-serif;color:var(--mute);min-height:1.2em}
+body.alarm #sub{color:#fff;font-size:clamp(22px,4vh,44px);font-weight:800}
+#sub b{color:var(--amber);font-variant-numeric:tabular-nums}
+body.calm #sub,body.warn #sub,body.over #sub,body.good #sub{color:var(--ink)}
+#tm{display:none;align-items:center;gap:14px;font:800 clamp(34px,7vh,84px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+#tm.on{display:flex}
+#tm svg{width:1em;height:1em;transform:rotate(-90deg)}
+#tm circle{fill:none;stroke-width:6}
+#tmTrack{stroke:#2a2d31}#tmProg{stroke:var(--amber);stroke-linecap:round}
+#tm.last{color:var(--red)}#tm.last #tmProg{stroke:var(--red)}
+#meter{width:100%;max-width:820px;display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:5px;padding:10px;background:#0b0c0d;border:2px solid var(--line);border-radius:10px}
+.seg{height:clamp(30px,6vh,64px);border-radius:3px;background:#202326}
 .seg.g{background:var(--green);box-shadow:0 0 10px var(--green)}
 .seg.a{background:var(--amber);box-shadow:0 0 10px var(--amber)}
 .seg.r{background:var(--red);box-shadow:0 0 14px var(--red)}
 .seg.lim{outline:3px solid #fff;outline-offset:2px}
-#strikes{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;z-index:1}
-.lamp{width:clamp(44px,6vw,72px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a1118,#230709);border:4px solid #3a3d42}
+#lamps{display:flex;gap:clamp(10px,1.6vh,18px);flex-wrap:wrap}
+.lamp{width:clamp(44px,9vh,110px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a1118,#230709);border:4px solid #3a3d42}
 .lamp.on{background:radial-gradient(circle at 35% 30%,#ff8a95,var(--red) 45%,var(--red2));box-shadow:0 0 22px var(--red)}
-#conseq{font:600 clamp(19px,2.4vw,28px) Barlow,sans-serif;text-align:center;max-width:780px;color:var(--mute);z-index:1}
-#conseq.hit{color:#fff;background:var(--red);padding:6px 18px;border-radius:6px}
-aside{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:16px;overflow:auto}
+.lamp.new{animation:lamp .35s ease-out 4 alternate}
+@keyframes lamp{to{transform:scale(1.18)}}
+#conseq{font:600 clamp(20px,3.4vh,40px)/1.2 Barlow,sans-serif;color:var(--ink);white-space:pre-line;text-wrap:balance}
+#conseq.hit{font:800 clamp(24px,4.4vh,52px)/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;color:#fff;background:var(--red);padding:.3em .8em;border-radius:8px}
+#dock{position:absolute;right:14px;bottom:14px;z-index:6;display:none;gap:8px;opacity:.35;transition:opacity .2s}
+#dock:hover,#dock:focus-within{opacity:1}
+body.present #dock{display:flex}
+#dock button{min-height:56px;background:rgba(17,18,20,.85)}
+#dock .hide{display:none}
+body.alarm #dock{bottom:46px}
+#dock{transition:opacity .2s,bottom .2s}
+#micErr{position:absolute;inset:0;z-index:7;display:none;place-items:center;background:rgba(12,13,15,.92);padding:24px}
+#micErr.on{display:grid}
+#micErr>div{max-width:560px;background:var(--panel);border:2px solid var(--amber);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:14px;font-size:19px}
+#micErr b{font:800 28px "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--amber)}
+
+aside{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:16px;overflow:auto;max-height:calc(100dvh - 130px)}
 aside h2{font:800 20px "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0;color:var(--mute)}
+.howto{background:#111;border-left:4px solid var(--red);border-radius:8px;padding:12px 14px;margin:0}
 label{display:flex;flex-direction:column;gap:6px;font-weight:600}
-label small{font-weight:400;color:var(--mute)}
+label small,.small{font-weight:400;color:var(--mute);font-size:15px}
+label.chk{flex-direction:row;align-items:center;gap:10px;font-weight:400}
+label.chk input{width:24px;height:24px;flex:none;accent-color:var(--red)}
 .lh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .val{font:800 24px "Barlow Condensed",sans-serif;color:var(--amber);font-variant-numeric:tabular-nums}
 #live{display:flex;justify-content:space-between;align-items:baseline;background:#0b0c0d;border:2px solid var(--line);border-radius:8px;padding:8px 12px;font-weight:600}
 input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 input[type=text]{font:inherit;font-size:16px;padding:10px;border:2px solid var(--line);border-radius:8px;width:100%;background:#111;color:var(--ink)}
+select{width:100%}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
-#hint{font-size:15px;color:var(--mute);margin:0}
-body.present aside,body.present header .cfg{display:none}
-body.present main{grid-template-columns:minmax(0,1fr)}
-@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){body.alarm #gong,body.alarm .tape,body.alarm #stage::after{animation:none}body.alarm #stage::after{opacity:.8}}
+details{border-top:2px solid var(--line);padding-top:12px}
+summary{font:800 20px "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--mute);cursor:pointer;min-height:44px;display:flex;align-items:center}
+details[open]>div{display:flex;flex-direction:column;gap:16px;margin-top:8px}
+
+body.present header,body.present aside{display:none}
+body.present main{grid-template-columns:minmax(0,1fr);padding:30px 12px}
+body.present #stage{top:30px;height:calc(100dvh - 60px)}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#stage{position:relative;top:0;height:auto;min-height:0}.wrap{height:auto}aside{max-height:none}body.present #stage{height:calc(100dvh - 60px)}}
+body.calmfx #gong,body.calmfx #flash,body.calmfx #stage::after,body.calmfx .tape,body.calmfx .waves path,body.calmfx #status,body.calmfx .lamp.new{animation:none!important}
+body.calmfx.alarm #stage::after{opacity:.7}
+@media(prefers-reduced-motion:reduce){#gong,#flash,#stage::after,.tape,.waves path,#status,.lamp{animation:none!important}body.alarm #stage::after{opacity:.7}}
 </style>
 </head>
 <body class="idle">
-<div class="tape"></div>
+<div class="tape top"></div>
 <header>
-  <a class="back cfg" href="../">← Werkzeuge</a>
+  <a class="back" href="../">← Werkzeuge</a>
   <h1>Lärmampel</h1>
-  <button id="start" class="main">Mikrofon starten</button>
-  <button id="present" class="cfg">Nur Anzeige</button>
-  <button id="fs">Vollbild</button>
+  <select id="timerSel" aria-label="Timer" style="width:auto"></select>
+  <button id="start" class="main">Ampel starten</button>
 </header>
 <main>
-  <section id="stage">
-    <div id="bell">
-      <svg viewBox="0 0 300 300" aria-hidden="true">
-        <defs><radialGradient id="halo"><stop offset="0" stop-color="#e3132b" stop-opacity=".9"/><stop offset="1" stop-color="#e3132b" stop-opacity="0"/></radialGradient></defs>
-        <circle class="glow" cx="150" cy="135" r="150" fill="url(#halo)"/>
-        <g class="waves" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round">
-          <path d="M22 70 A140 140 0 0 0 22 200"/><path d="M0 48 A170 170 0 0 0 0 222"/>
-          <path d="M278 70 A140 140 0 0 1 278 200"/><path d="M300 48 A170 170 0 0 1 300 222"/>
-        </g>
-      </svg>
-      <img id="gong" alt="" src="../assets/glocke.jpg">
+  <section id="stage" aria-live="polite">
+    <div id="flash"></div>
+    <div class="wrap">
+      <div id="bell">
+        <svg viewBox="0 0 300 300" aria-hidden="true" class="waves">
+          <path d="M22 75 A140 140 0 0 0 22 205"/><path class="o" d="M0 52 A170 170 0 0 0 0 228"/>
+          <path d="M278 75 A140 140 0 0 1 278 205"/><path class="o" d="M300 52 A170 170 0 0 1 300 228"/>
+        </svg>
+        <img id="gong" alt="" src="../assets/glocke.jpg">
+      </div>
+      <div class="info">
+        <div id="tm"><svg viewBox="0 0 50 50" aria-hidden="true"><circle id="tmTrack" cx="25" cy="25" r="20"/><circle id="tmProg" cx="25" cy="25" r="20"/></svg><span id="tmTime">00:00</span></div>
+        <div id="status">Bereit</div>
+        <div id="sub">Tippe „Ampel starten“</div>
+        <div id="meter"></div>
+        <div id="lamps"></div>
+        <div id="conseq"></div>
+      </div>
     </div>
-    <div id="status">Bereit</div>
-    <div id="meter"></div>
-    <div id="strikes"></div>
-    <div id="conseq"></div>
+    <div id="dock">
+      <button id="pauseBtn">⏸ Pause</button>
+      <button id="againBtn" class="hide">↻ Noch mal</button>
+      <button id="clearBtn">↺ Lampen löschen</button>
+      <button id="setBtn">⚙ Einstellungen</button>
+    </div>
+    <div id="micErr" role="alert"><div><b id="micErrT">Mikrofon gesperrt</b><span id="micErrX"></span><div class="row"><button id="reload" class="main">Neu laden</button><button id="micErrClose">Schließen</button></div></div></div>
   </section>
   <aside>
-    <h2>Einstellungen</h2>
+    <p class="howto">Tippe <b>„Ampel starten“</b>. Die Klasse sieht dann nur die Anzeige. Mit <b>⚙ Einstellungen</b> unten rechts kommst du hierher zurück.</p>
     <div id="live">Gerade gemessen <span class="val" id="liveV">–</span></div>
-    <label><span class="lh">Grenze (wann es losgeht)<span class="val" id="limitV"></span></span>
-      <input type="range" id="limitIn" min="5" max="95" value="60">
-      <small>Weiß umrandetes Feld im Balken. Bei normaler Arbeitslautstärke auf „Gerade gemessen“ schauen und die Grenze etwa 10–15 % darüber setzen.</small>
+    <label><span class="lh">Grenze (ab hier wird es rot)<span class="val" id="limitV"></span></span>
+      <input type="range" id="limitIn" min="5" max="95">
     </label>
-    <label><span class="lh">Empfindlichkeit des Mikrofons<span class="val" id="gainV"></span></span>
-      <input type="range" id="gainIn" min="1" max="40" value="10">
-      <small>Höher = der Balken schlägt schon bei leisen Geräuschen weit aus.</small>
-    </label>
-    <label>Wie lange zu laut, bis es auslöst
-      <select id="holdIn"><option value="300">0,3 Sekunden</option><option value="800" selected>0,8 Sekunden</option><option value="1500">1,5 Sekunden</option><option value="3000">3 Sekunden</option></select>
-      <small>Verhindert, dass ein einzelner Stuhl-Knall schon zählt.</small>
+    <button id="calib">Grenze automatisch einstellen</button>
+    <small class="small" style="margin-top:-8px">Die Klasse arbeitet 15 Sekunden ganz normal, dann wird die Grenze knapp darüber gesetzt.</small>
+    <label>Was passiert, wenn alle Lampen leuchten?
+      <input type="text" id="conseqIn">
     </label>
     <label>Alarmton
-      <select id="soundIn"><option value="bell">Alarmglocke</option><option value="buzzer">Schnarre (furchtbar)</option><option value="horn">Hupe</option><option value="siren">Sirene</option><option value="gong">Gong (sanft)</option><option value="none">Kein Ton</option></select>
+      <select id="soundIn"><option value="bell">Glocke (3 Schläge)</option><option value="gong">Gong (sanft)</option><option value="buzz">Schnarre (kurz)</option><option value="none">Kein Ton</option></select>
     </label>
-    <label><span class="lh">Lautstärke des Alarms<span class="val" id="volV"></span></span>
-      <input type="range" id="volIn" min="0" max="100" value="70">
-    </label>
-    <div class="row"><button id="test">Alarm testen</button></div>
-    <label>Anzahl Verwarnungen
-      <select id="maxIn"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>8</option><option>10</option></select>
-    </label>
-    <label>Konsequenz bei voller Anzahl
-      <input type="text" id="conseqIn" value="5 Minuten Pause gestrichen">
-    </label>
-    <div class="row"><button id="minus">− 1</button><button id="plus">+ 1</button><button id="reset">Zurücksetzen</button></div>
-    <p id="hint">Rechts oben kann ein Timer mitlaufen (siehe „Timer dazu“). „Nur Anzeige“ blendet die Einstellungen aus; Doppeltipp auf die Glocke holt sie zurück. Taste <b>R</b> setzt zurück, <b>Leertaste</b> pausiert.</p>
+    <div class="row"><button id="test">Alarm testen</button><button id="clear2">Lampen löschen</button></div>
+    <details>
+      <summary>Mehr Einstellungen</summary>
+      <div>
+        <label><span class="lh">Empfindlichkeit des Mikrofons<span class="val" id="gainV"></span></span>
+          <input type="range" id="gainIn" min="1" max="40">
+          <small>Wird beim automatischen Einstellen mit angepasst.</small>
+        </label>
+        <label>Wie lange zu laut, bis es zählt
+          <select id="holdIn"><option value="800">0,8 Sekunden</option><option value="1500">1,5 Sekunden</option><option value="3000">3 Sekunden</option></select>
+        </label>
+        <label>Schonfrist nach einem Alarm
+          <select id="graceIn"><option value="10">10 Sekunden</option><option value="30">30 Sekunden</option><option value="60">1 Minute</option></select>
+          <small>In dieser Zeit wird angezeigt, aber nicht gezählt. So kann sich die Klasse beruhigen.</small>
+        </label>
+        <label>Eine Lampe geht wieder aus nach
+          <select id="recoverIn"><option value="0">nie</option><option value="3">3 Minuten ruhiger Arbeit</option><option value="5">5 Minuten ruhiger Arbeit</option><option value="10">10 Minuten ruhiger Arbeit</option></select>
+        </label>
+        <label>Anzahl Lampen
+          <select id="maxIn"><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option></select>
+        </label>
+        <label><span class="lh">Lautstärke des Alarms<span class="val" id="volV"></span></span>
+          <input type="range" id="volIn" min="0" max="85">
+        </label>
+        <label class="chk"><input type="checkbox" id="calmIn"> Reizarm: kein Beben und Blitzen, Ton halb so laut</label>
+        <label class="chk"><input type="checkbox" id="stopIn"> Ampel pausiert, wenn der Timer abgelaufen ist</label>
+        <div class="row"><button id="minus">Lampe − 1</button><button id="plus">Lampe + 1</button></div>
+        <button id="stopMic">Messung beenden</button>
+      </div>
+    </details>
   </aside>
 </main>
-<div class="tape"></div>
+<div class="tape bot"></div>
 <script>
 {
 const $=id=>document.getElementById(id);
-const S={limit:60,gain:10,hold:800,sound:'bell',vol:70,max:5,conseq:'5 Minuten Pause gestrichen'};
+const D={limit:60,gain:10,hold:1500,grace:30,recover:5,sound:'bell',vol:55,max:5,conseq:'Neustart: 3 Minuten Flüsterarbeit',timerMin:0,stopOnEnd:true,calmfx:false};
+const S={...D};
 try{Object.assign(S,JSON.parse(localStorage.getItem('laermampel')||'{}'))}catch(e){}
+if(!['bell','gong','buzz','none'].includes(S.sound))S.sound=S.sound==='buzzer'?'buzz':'bell';
+S.vol=Math.min(85,S.vol);
 const save=()=>{try{localStorage.setItem('laermampel',JSON.stringify(S))}catch(e){}};
-const bind=(id,key,num)=>{const el=$(id);el.value=S[key];el.addEventListener('input',()=>{S[key]=num?+el.value:el.value;save();render();drawMeter()})};
-bind('limitIn','limit',1);bind('gainIn','gain',1);bind('holdIn','hold',1);bind('soundIn','sound');bind('volIn','vol',1);bind('maxIn','max',1);bind('conseqIn','conseq');
 
+let strikes=0,restored=0;
+try{const L=JSON.parse(localStorage.getItem('laermampel-lampen')||'null');if(L&&Date.now()-L.t<15*60000)restored=strikes=Math.min(L.n,S.max)}catch(e){}
+const saveStrikes=()=>{try{localStorage.setItem('laermampel-lampen',JSON.stringify({n:strikes,t:Date.now()}))}catch(e){}};
+
+// Einstellungen verbinden
+const bind=(id,key,num,cb)=>{const el=$(id);el.value=S[key];if(el.tagName==='SELECT'&&el.value!==String(S[key])){S[key]=D[key];el.value=S[key]}el.addEventListener('input',()=>{S[key]=num?+el.value:el.value;save();showVals();cb&&cb()})};
+bind('limitIn','limit',1,drawMeter);bind('gainIn','gain',1);bind('holdIn','hold',1);bind('graceIn','grace',1);bind('recoverIn','recover',1);
+bind('soundIn','sound');bind('volIn','vol',1);bind('maxIn','max',1,()=>{strikes=Math.min(strikes,S.max);render()});bind('conseqIn','conseq',0,render);
+const chk=(id,key,cb)=>{const el=$(id);el.checked=S[key];el.addEventListener('change',()=>{S[key]=el.checked;save();cb&&cb()})};
+chk('calmIn','calmfx',()=>document.body.classList.toggle('calmfx',S.calmfx));chk('stopIn','stopOnEnd');
+function showVals(){$('limitV').textContent=S.limit+' %';$('gainV').textContent=Math.round(S.gain/40*100)+' %';$('volV').textContent=S.vol+' %'}
+
+// Anzeige
 const N=24;
 $('meter').innerHTML=Array.from({length:N},()=>'<div class="seg"></div>').join('');
 const segs=[...document.querySelectorAll('.seg')];
-let ctx,an,buf,running=false,paused=false,level=0,overSince=0,alarmUntil=0,strikes=0,mode='';
+let restMsg=restored?restored+(restored>1?' Lampen':' Lampe')+' von vorhin übernommen – ↺ unten rechts löscht sie':'';
+let ctx,an,buf,running=false,paused=false,level=0,overSince=0,alarmAt=0,alarmUntil=0,graceUntil=0,praised=true,msg='',msgUntil=0,calmMs=0,goodMs=0,last=0,calib=null,mode='',newLamp=-1;
 
 function drawMeter(){
   const lit=Math.round(level/100*N),lim=Math.min(N-1,Math.floor(S.limit/100*N));
   segs.forEach((s,i)=>{s.className='seg'+(i<lit?(i>=lim?' r':i>=lim*.75?' a':' g'):'')+(i===lim?' lim':'')});
 }
-function setMode(m,text){
-  if(m!==mode){document.body.className=m+(document.body.classList.contains('present')?' present':'');mode=m}
-  $('status').textContent=text;
-}
-function showVals(){
-  $('limitV').textContent=S.limit+' %';
-  $('gainV').textContent=Math.round(S.gain/40*100)+' %';
-  $('volV').textContent=S.vol+' %';
+function setMode(m,text,sub){
+  if(m!==mode){const keep=['present','calmfx'].filter(c=>document.body.classList.contains(c));document.body.className=[m,...keep].join(' ');mode=m}
+  if($('status').textContent!==text)$('status').textContent=text;
+  if($('sub').textContent!==(sub||''))$('sub').textContent=sub||'';
 }
 function render(){
-  showVals();
-  $('strikes').innerHTML=Array.from({length:S.max},(_,i)=>`<div class="lamp${i<strikes?' on':''}"></div>`).join('');
+  $('lamps').innerHTML=Array.from({length:S.max},(_,i)=>`<div class="lamp${i<strikes?' on':''}${i===newLamp?' new':''}"></div>`).join('');
+  newLamp=-1;
   const done=strikes>=S.max;
-  $('conseq').textContent=done?'Konsequenz: '+S.conseq:`Bei ${S.max} Warnlampen: ${S.conseq}`;
+  $('conseq').textContent=done?'Ziel diesmal verpasst:\n'+S.conseq:`Wenn alle ${S.max} Lampen leuchten:\n${S.conseq}`;
   $('conseq').className=done?'hit':'';
 }
+const flashMsg=(t,ms)=>{msg=t;msgUntil=performance.now()+(ms||4000)};
 
+// Ton
+function audio(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume()}catch(e){}return ctx}
 function tone(type){
-  if(!ctx)ctx=new AudioContext();
-  const v=S.vol/100;if(type==='none'||!v)return;
-  const t=ctx.currentTime,g=ctx.createGain();g.connect(ctx.destination);
-  const osc=(f,wave,start,dur)=>{const o=ctx.createOscillator();o.type=wave;o.frequency.setValueAtTime(f,start);o.connect(g);o.start(start);o.stop(start+dur);return o};
-  if(type==='bell'){for(let i=0;i<26;i++){const s=t+i*.07;g.gain.setValueAtTime(.55*v,s);g.gain.exponentialRampToValueAtTime(.12*v,s+.065);[1180,1790,2560,3410].forEach(f=>osc(f,'triangle',s,.07))}g.gain.setValueAtTime(.12*v,t+1.82);g.gain.exponentialRampToValueAtTime(.001,t+2.6);[1180,1790].forEach(f=>osc(f,'sine',t+1.82,.8))}
-  if(type==='buzzer'){g.gain.setValueAtTime(.5*v,t);g.gain.setValueAtTime(.5*v,t+1.4);g.gain.linearRampToValueAtTime(0,t+1.5);osc(110,'sawtooth',t,1.5);osc(117,'square',t,1.5);osc(233,'sawtooth',t,1.5)}
-  if(type==='horn'){for(let i=0;i<3;i++){const s=t+i*.45;g.gain.setValueAtTime(.45*v,s);g.gain.setValueAtTime(0,s+.35);osc(392,'square',s,.35);osc(494,'square',s,.35)}}
-  if(type==='siren'){g.gain.setValueAtTime(.4*v,t);g.gain.linearRampToValueAtTime(0,t+2);const o=osc(600,'sawtooth',t,2);for(let i=0;i<4;i++){o.frequency.linearRampToValueAtTime(1300,t+i*.5+.25);o.frequency.linearRampToValueAtTime(600,t+i*.5+.5)}}
-  if(type==='gong'){g.gain.setValueAtTime(.6*v,t);g.gain.exponentialRampToValueAtTime(.001,t+3);osc(220,'sine',t,3);osc(331,'sine',t,3);osc(554,'sine',t,3)}
+  const c=audio();if(!c||type==='none')return;
+  const v=S.vol/100*(S.calmfx?.5:1);if(!v)return;
+  const t=c.currentTime,out=c.createGain();out.gain.value=v;out.connect(c.destination);
+  const part=(f,w,start,peak,dec)=>{const g=c.createGain(),o=c.createOscillator();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(peak,start+.006);g.gain.exponentialRampToValueAtTime(.0008,start+dec);o.connect(g);g.connect(out);o.start(start);o.stop(start+dec+.05)};
+  if(type==='bell')[0,.45,.9].forEach(d=>[[760,.6],[1520,.28],[1990,.22],[2850,.14]].forEach(([f,p])=>part(f,'sine',t+d,p,1.1)));
+  if(type==='gong')[220,331,554].forEach(f=>part(f,'sine',t,.45,3));
+  if(type==='buzz')[110,117,233].forEach(f=>{const o=c.createOscillator(),g=c.createGain();o.type='sawtooth';o.frequency.value=f;g.gain.setValueAtTime(.3,t);g.gain.setValueAtTime(.3,t+.6);g.gain.linearRampToValueAtTime(0,t+.7);o.connect(g);g.connect(out);o.start(t);o.stop(t+.72)});
 }
 
+// Alarm
 function alarm(count){
-  if(count&&strikes<S.max)strikes++;
-  tone(S.sound);alarmUntil=performance.now()+2600;overSince=0;render();
-  setMode('alarm','Zu laut!');
-  if(!running)setTimeout(()=>{if(performance.now()>=alarmUntil)setMode('idle','Bereit')},2650);
+  const now=performance.now();
+  if(count&&strikes<S.max){newLamp=strikes;strikes++;saveStrikes()}
+  restMsg='';
+  calmMs=0;goodMs=0;tone(S.sound);alarmAt=now;alarmUntil=now+2600;praised=!count;
+  if(count)graceUntil=alarmUntil+S.grace*1000;
+  overSince=0;render();setMode('alarm','Zu laut!','Stimmen runter – ihr schafft das');
+  if(!running)setTimeout(()=>{if(performance.now()>=alarmUntil)setMode('idle','Bereit','Tippe „Ampel starten“')},2650);
 }
 
 function loop(now){
   if(!running)return;
+  const dt=Math.min(250,now-(last||now));last=now;
   an.getFloatTimeDomainData(buf);
   let sum=0;for(let i=0;i<buf.length;i++)sum+=buf[i]*buf[i];
   const raw=Math.min(100,Math.sqrt(sum/buf.length)*S.gain*40);
@@ -195,41 +285,124 @@ function loop(now){
   drawMeter();
   if(now-(loop.t||0)>250){loop.t=now;$('liveV').textContent=Math.round(level)+' %'}
   const over=level>=S.limit,near=level>S.limit*.75;
-  if(now<alarmUntil)setMode('alarm','Zu laut!');
-  else if(paused)setMode('idle',paused==='timer'?'Zeit ist um':'Pausiert');
-  else{
-    if(over){overSince=overSince||now;if(now-overSince>=S.hold)alarm(true)}else overSince=0;
-    if(now>=alarmUntil)over?setMode('over','Achtung'):near?setMode('warn','Leiser!'):setMode('calm','Arbeitslautstärke');
+
+  if(calib){
+    calib.s.push(level);const left=Math.ceil((calib.until-now)/1000);
+    setMode('calm','Einmessen … '+Math.max(0,left),'Bitte ganz normal weiterarbeiten');
+    if(now>=calib.until)finishCalib();
+  }else if(paused){
+    setMode('idle',paused==='timer'?'Zeit ist um':'Pause',paused==='timer'?(strikes>=S.max?'Nächstes Mal schaffen wir das':'Gut gearbeitet!'):'Die Ampel misst gerade nicht');
+  }else if(now<alarmUntil){
+    if(!over&&!praised&&now-alarmAt<5000){praised=true;flashMsg('Danke! Das ging schnell.',3500)}
+    setMode('alarm','Zu laut!','Stimmen runter – ihr schafft das');
+  }else{
+    if(!over&&!praised&&now-alarmAt<5000){praised=true;flashMsg('Danke! Das ging schnell.',3500)}
+    const inGrace=now<graceUntil;
+    if(!inGrace){
+      if(over){overSince=overSince||now;if(now-overSince>=S.hold){alarm(true);requestAnimationFrame(loop);return}}else overSince=0;
+    }
+    if(!over){calmMs+=dt;if(S.recover&&strikes>0&&calmMs>=S.recover*60000){calmMs=0;strikes--;saveStrikes();render();flashMsg('Gut gemacht – eine Lampe geht aus',5000)}}
+    goodMs+=dt;if(goodMs>=600000){goodMs=0;flashMsg('Super – 10 Minuten gute Lautstärke!',6000)}
+    const sub=inGrace?'Schonfrist: noch '+Math.ceil((graceUntil-now)/1000)+' Sekunden':restMsg;
+    if(now<msgUntil)setMode('good',msg,sub);
+    else if(over)setMode('over',inGrace?'Jetzt runterkommen':'An der Grenze',sub);
+    else if(near)setMode('warn','Etwas leiser, bitte',sub);
+    else setMode('calm','Gute Lautstärke',sub);
+    if(inGrace){const n=Math.ceil((graceUntil-now)/1000);if(loop.g!==n){loop.g=n;$('sub').innerHTML='Schonfrist: noch <b>'+n+'</b> Sekunden'}}else loop.g=-1;
   }
   requestAnimationFrame(loop);
 }
 
-$('start').addEventListener('click',async()=>{
-  if(running){running=false;$('start').textContent='Mikrofon starten';level=0;drawMeter();setMode('idle','Gestoppt');return}
+// Mikrofon
+async function startMic(){
+  if(running)return true;
+  audio();
+  if(!window.isSecureContext||!navigator.mediaDevices){micError('Unsichere Verbindung','Das Mikrofon geht nur, wenn die Seite über https:// geöffnet ist.');return false}
   try{
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    ctx=ctx||new AudioContext();await ctx.resume();
-    an=ctx.createAnalyser();an.fftSize=2048;buf=new Float32Array(an.fftSize);
-    ctx.createMediaStreamSource(stream).connect(an);
-    running=true;$('start').textContent='Stoppen';requestAnimationFrame(loop);
-  }catch(e){setMode('idle','Kein Mikrofon-Zugriff')}
+    const c=audio();an=c.createAnalyser();an.fftSize=2048;buf=new Float32Array(an.fftSize);
+    c.createMediaStreamSource(stream).connect(an);
+    running=true;mic=stream;last=0;paused=false;updatePause();keepAwake();$('start').textContent='Zur Anzeige';requestAnimationFrame(loop);return true;
+  }catch(e){
+    if(e.name==='NotFoundError')micError('Kein Mikrofon gefunden','An diesem Gerät wurde kein Mikrofon gefunden. Ist eines angeschlossen oder eingeschaltet?');
+    else micError('Mikrofon gesperrt','Der Browser hat das Mikrofon blockiert. Tippe oben in der Adresszeile auf das Schloss (Tafel, Chrome) bzw. auf „aA“ (iPad, Safari) und erlaube „Mikrofon“. Danach auf „Neu laden“ tippen.');
+    return false;
+  }
+}
+let mic=null;
+function micError(t,x){$('micErrT').textContent=t;$('micErrX').textContent=x;$('micErr').classList.add('on');document.body.classList.remove('present')}
+function stopMic(){running=false;calib=null;startTimer(0);if(mic)mic.getTracks().forEach(t=>t.stop());mic=null;level=0;drawMeter();$('liveV').textContent='–';$('start').textContent='Ampel starten';setMode('idle','Gestoppt','Tippe „Ampel starten“')}
+
+// Einmessen
+async function startCalib(){if(!(await startMic()))return;calib={until:performance.now()+15000,s:[]};$('calib').disabled=true}
+function finishCalib(){
+  const s=calib.s.sort((a,b)=>a-b),p=s[Math.floor(s.length*.85)]||0;calib=null;$('calib').disabled=false;
+  const g=Math.max(1,Math.min(40,Math.round(S.gain*45/Math.max(p,1))));
+  const p2=p*g/S.gain;S.gain=g;S.limit=Math.max(20,Math.min(95,Math.round(p2+15)));
+  $('gainIn').value=S.gain;$('limitIn').value=S.limit;save();showVals();drawMeter();
+  flashMsg('Grenze auf '+S.limit+' % gesetzt',4000);
+}
+
+// Timer
+const C=2*Math.PI*20;$('tmProg').style.strokeDasharray=C;
+let tTotal=0,tLeft=0,tEnd=0,tTick=0;
+$('timerSel').innerHTML=[0,5,10,15,20,30,45].map(m=>`<option value="${m}">${m?'Timer: '+m+' Min':'Ohne Timer'}</option>`).join('');
+$('timerSel').value=S.timerMin;
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+function drawTimer(){$('tmTime').textContent=fmt(tLeft);$('tmProg').style.strokeDashoffset=tTotal?C*(1-tLeft/tTotal):0;$('tm').classList.toggle('last',tLeft<=60&&tLeft>0);$('tm').classList.toggle('on',tTotal>0)}
+function startTimer(min){
+  clearInterval(tTick);if(min&&paused){paused=false;updatePause()}tTotal=tLeft=min*60;drawTimer();if(!min)return;
+  tEnd=performance.now()+tLeft*1000;
+  tTick=setInterval(()=>{if(paused==='user'){tEnd+=500;return}tLeft=(tEnd-performance.now())/1000;if(tLeft<=0){tLeft=0;clearInterval(tTick);timerDone()}drawTimer()},500);
+}
+function timerDone(){tone(S.sound==='none'?'none':'gong');if(S.stopOnEnd){paused='timer';updatePause()}}
+$('timerSel').addEventListener('change',()=>{S.timerMin=+$('timerSel').value;save();if(running)startTimer(S.timerMin)});
+
+// Bedienung
+function present(on){document.body.classList.toggle('present',on)}
+$('start').addEventListener('click',async()=>{
+  const was=running;
+  if(!(await startMic()))return;
+  present(true);
+  try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+  if(!was){startTimer(S.timerMin);setTimeout(()=>restMsg='',8000)}
 });
-$('test').addEventListener('click',()=>alarm(false));
-$('plus').addEventListener('click',()=>{if(strikes<S.max)strikes++;render()});
-$('minus').addEventListener('click',()=>{if(strikes>0)strikes--;render()});
-$('reset').addEventListener('click',()=>{strikes=0;render()});
-$('present').addEventListener('click',()=>document.body.classList.toggle('present'));
-$('stage').addEventListener('dblclick',()=>document.body.classList.remove('present'));
-$('fs').addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}});
+$('setBtn').addEventListener('click',()=>present(false));
+function updatePause(){$('pauseBtn').textContent=paused==='timer'?'▶ Weiter messen':paused?'▶ Weiter':'⏸ Pause';$('againBtn').classList.toggle('hide',paused!=='timer'||!S.timerMin);$('againBtn').textContent='↻ Noch mal '+S.timerMin+' Min'}
+$('againBtn').addEventListener('click',()=>startTimer(S.timerMin));
+$('pauseBtn').addEventListener('click',()=>{if(paused==='timer')startTimer(0);paused=paused?false:'user';overSince=0;calmMs=0;updatePause()});
+const clear=()=>{strikes=0;restMsg='';saveStrikes();render()};
+let undo=null,undoT=0;
+$('clearBtn').addEventListener('click',()=>{
+  if(undo!==null){strikes=undo;undo=null;clearTimeout(undoT);saveStrikes();render();$('clearBtn').textContent='↺ Lampen löschen';$('clear2').textContent='Lampen löschen';return}
+  if(!strikes)return;undo=strikes;clear();$('clearBtn').textContent='↶ Rückgängig';
+  undoT=setTimeout(()=>{undo=null;$('clearBtn').textContent='↺ Lampen löschen';$('clear2').textContent='Lampen löschen'},5000);$('clear2').textContent='↶ Rückgängig';
+});$('clear2').addEventListener('click',()=>$('clearBtn').click());
+$('test').addEventListener('click',()=>{audio();alarm(false)});
+$('calib').addEventListener('click',startCalib);
+$('stopMic').addEventListener('click',stopMic);
+$('plus').addEventListener('click',()=>{if(strikes<S.max){newLamp=strikes;strikes++;saveStrikes();render()}});
+$('minus').addEventListener('click',()=>{if(strikes>0){strikes--;saveStrikes();render()}});
+$('reload').addEventListener('click',()=>location.reload());
+$('micErrClose').addEventListener('click',()=>$('micErr').classList.remove('on'));
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input,select,textarea'))return;
-  if(e.key==='r'||e.key==='R'){strikes=0;render()}
-  if(e.key===' '){e.preventDefault();paused=!paused;overSince=0}
+  if(e.key===' '){e.preventDefault();$('pauseBtn').click()}
+  if(e.key==='r'||e.key==='R')$('clearBtn').click();
+  if(e.key==='Escape')present(false);
 });
-document.addEventListener('minitimer:done',e=>{if(e.detail.pause){paused='timer';overSince=0}});
-render();drawMeter();
+// Bildschirm wach halten, nach dem Aufwachen weitermachen
+let wake=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible'||!running)return;
+  keepAwake();audio();
+  const tr=mic&&mic.getAudioTracks()[0];
+  if(!tr||tr.readyState==='ended'||tr.muted){stopMic();micError('Mikrofon unterbrochen','Das Gerät war gesperrt oder eine andere App hat das Mikrofon benutzt. Tippe auf „Neu laden“ und dann wieder auf „Ampel starten“.')}
+});
+document.body.classList.toggle('calmfx',S.calmfx);
+showVals();render();drawMeter();updatePause();
 }
 </script>
-<script src="../assets/minitimer.js"></script>
 </body>
 </html>
