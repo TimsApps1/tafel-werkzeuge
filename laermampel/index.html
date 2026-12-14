@@ -128,7 +128,7 @@ body.present main{grid-template-columns:minmax(0,1fr)}
       <input type="text" id="conseqIn" value="5 Minuten Pause gestrichen">
     </label>
     <div class="row"><button id="minus">− 1</button><button id="plus">+ 1</button><button id="reset">Zurücksetzen</button></div>
-    <p id="hint">„Nur Anzeige“ blendet die Einstellungen aus; Doppeltipp auf die Glocke holt sie zurück. Taste <b>R</b> setzt zurück, <b>Leertaste</b> pausiert.</p>
+    <p id="hint">Rechts oben kann ein Timer mitlaufen (siehe „Timer dazu“). „Nur Anzeige“ blendet die Einstellungen aus; Doppeltipp auf die Glocke holt sie zurück. Taste <b>R</b> setzt zurück, <b>Leertaste</b> pausiert.</p>
   </aside>
 </main>
 <div class="tape"></div>
@@ -196,7 +196,7 @@ function loop(now){
   if(now-(loop.t||0)>250){loop.t=now;$('liveV').textContent=Math.round(level)+' %'}
   const over=level>=S.limit,near=level>S.limit*.75;
   if(now<alarmUntil)setMode('alarm','Zu laut!');
-  else if(paused)setMode('idle','Pausiert');
+  else if(paused)setMode('idle',paused==='timer'?'Zeit ist um':'Pausiert');
   else{
     if(over){overSince=overSince||now;if(now-overSince>=S.hold)alarm(true)}else overSince=0;
     if(now>=alarmUntil)over?setMode('over','Achtung'):near?setMode('warn','Leiser!'):setMode('calm','Arbeitslautstärke');
@@ -226,8 +226,10 @@ document.addEventListener('keydown',e=>{
   if(e.key==='r'||e.key==='R'){strikes=0;render()}
   if(e.key===' '){e.preventDefault();paused=!paused;overSince=0}
 });
+document.addEventListener('minitimer:done',e=>{if(e.detail.pause){paused='timer';overSince=0}});
 render();drawMeter();
 }
 </script>
+<script src="../assets/minitimer.js"></script>
 </body>
 </html>

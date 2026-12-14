@@ -8,6 +8,7 @@ Werkzeuge für die digitale Tafel: Lärmampel, Timer, Zufallsauswahl und Arbeits
 index.html          Startseite mit allen Werkzeugen
 assets/style.css    gemeinsames Design
 assets/glocke.jpg   Bild der Lärmampel (mit Gemini erzeugt)
+assets/minitimer.js kleiner Timer, der in anderen Werkzeugen mitläuft
 laermampel/         Lärmampel (braucht das Mikrofon, also https)
 timer/              Countdown-Timer
 zufall/             Namen ziehen, Gruppen bilden
