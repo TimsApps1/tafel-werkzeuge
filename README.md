@@ -32,3 +32,7 @@ Repository schreiben.
 3. Fertig. Es muss nichts angepasst werden.
 
 Die Datei `.nojekyll` braucht nur GitHub Pages; auf einem anderen Server schadet sie nicht.
+
+## Auf dem iPad als App
+
+Seite in Safari öffnen, Teilen-Knopf (Quadrat mit Pfeil) → „Zum Home-Bildschirm“. Dann erscheint die rote Glocke als Symbol „Tafel“.
