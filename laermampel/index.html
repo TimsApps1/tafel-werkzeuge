@@ -95,6 +95,9 @@ body.present #dock{display:flex}
 #dock .hide{display:none}
 body.alarm #dock{bottom:46px}
 #dock{transition:opacity .2s,bottom .2s}
+#tapFix{position:absolute;inset:0;z-index:8;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(12,13,15,.9);border:0;border-radius:14px;color:var(--ink);text-align:center;padding:24px;font:600 clamp(16px,2.6vh,24px) Barlow,sans-serif}
+#tapFix.on{display:flex}
+#tapFix b{font:800 clamp(34px,7vh,72px) "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--amber)}
 #micErr{position:absolute;inset:0;z-index:7;display:none;place-items:center;background:rgba(12,13,15,.92);padding:24px}
 #micErr.on{display:grid}
 #micErr>div{max-width:560px;background:var(--panel);border:2px solid var(--amber);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:14px;font-size:19px}
@@ -202,6 +205,7 @@ body.calmfx.alarm #stage::after{opacity:.7}
       <button id="addTimer" class="hide" aria-label="Timer dazu"><i>＋</i> <span class="k">Timer</span></button>
       <button id="setBtn" aria-label="Einstellungen"><i>⚙</i> <span>Einstellungen</span></button>
     </div>
+    <button id="tapFix" aria-label="Mikrofon starten"><b>Hier tippen</b><span>Das Mikrofon hört noch nichts. Einmal tippen, dann misst die Ampel.</span></button>
     <div id="micErr" role="alert"><div><b id="micErrT">Mikrofon gesperrt</b><span id="micErrX"></span><div class="row"><button id="reload" class="main">Neu laden</button><button id="micErrClose">Schließen</button></div></div></div>
   </section>
   <aside>
@@ -254,11 +258,13 @@ body.calmfx.alarm #stage::after{opacity:.7}
 <script>
 {
 const $=id=>document.getElementById(id);
-const D={limit:60,gain:10,hold:1500,grace:30,recover:5,sound:'bell',vol:55,max:5,conseq:'Neustart: 3 Minuten Flüsterarbeit',timerMin:10,stopOnEnd:true,calmfx:false};
+const D={v:2,limit:60,gain:10,hold:1500,grace:30,recover:5,sound:'bell',vol:55,max:5,conseq:'Neustart: 3 Minuten Flüsterarbeit',timerMin:10,stopOnEnd:true,calmfx:false};
 const S={...D};
 try{Object.assign(S,JSON.parse(localStorage.getItem('laermampel')||'{}'))}catch(e){}
 if(!['bell','gong','buzz','none'].includes(S.sound))S.sound=S.sound==='buzzer'?'buzz':'bell';
 S.vol=Math.min(85,S.vol);
+// Ab Version 2 wird in Dezibel gemessen: alte Werte für Empfindlichkeit und Grenze passen nicht mehr
+if((S.v||1)<2){S.gain=D.gain;S.limit=D.limit;S.v=2}
 const save=()=>{try{localStorage.setItem('laermampel',JSON.stringify(S))}catch(e){}};
 
 let strikes=0,restored=0;
@@ -326,7 +332,10 @@ function loop(now){
   const dt=Math.min(250,now-(last||now));last=now;
   an.getFloatTimeDomainData(buf);
   let sum=0;for(let i=0;i<buf.length;i++)sum+=buf[i]*buf[i];
-  const raw=Math.min(100,Math.sqrt(sum/buf.length)*S.gain*40);
+  const rms=Math.sqrt(sum/buf.length);
+  // Dezibel-Skala: leiser Raum ≈ 0 %, laute Klasse ≈ 60 %, Schreien direkt am Gerät ≈ 90 %
+  const raw=Math.max(0,Math.min(100,(20*Math.log10(rms+1e-9)+60+(S.gain-10))*100/55));
+  checkSilent(sum,now);
   level=raw>level?level*.4+raw*.6:level*.9+raw*.1;
   drawMeter();
   if(now-(loop.t||0)>250){loop.t=now;$('liveV').textContent=Math.round(level)+' %'}
@@ -366,16 +375,32 @@ async function startMic(){
   if(!window.isSecureContext||!navigator.mediaDevices){micError('Unsichere Verbindung','Das Mikrofon geht nur, wenn die Seite über https:// geöffnet ist.');return false}
   try{
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    const c=audio();an=c.createAnalyser();an.fftSize=2048;buf=new Float32Array(an.fftSize);
-    c.createMediaStreamSource(stream).connect(an);
-    running=true;mic=stream;last=0;paused=false;updatePause();keepAwake();requestAnimationFrame(loop);return true;
+    mic=stream;wire();
+    running=true;last=0;paused=false;updatePause();keepAwake();requestAnimationFrame(loop);return true;
   }catch(e){
     if(e.name==='NotFoundError')micError('Kein Mikrofon gefunden','An diesem Gerät wurde kein Mikrofon gefunden. Ist eines angeschlossen oder eingeschaltet?');
     else micError('Mikrofon gesperrt','Der Browser hat das Mikrofon blockiert. Tippe oben in der Adresszeile auf das Schloss (Tafel, Chrome) bzw. auf „aA“ (iPad, Safari) und erlaube „Mikrofon“. Danach auf „Neu laden“ tippen.');
     return false;
   }
 }
-let mic=null;
+let mic=null,silentSince=0;
+// Mikrofon an die Audio-Verarbeitung anschließen. Auf dem iPad muss der Analyser
+// mit dem Ausgang verbunden sein (stumm), sonst kommen nur Nullen an.
+function wire(fresh){
+  if(fresh){try{ctx&&ctx.close()}catch(e){}ctx=null}
+  const c=audio();an=c.createAnalyser();an.fftSize=2048;buf=new Float32Array(an.fftSize);
+  const mute=c.createGain();mute.gain.value=0;
+  c.createMediaStreamSource(mic).connect(an);an.connect(mute);mute.connect(c.destination);
+  silentSince=0;
+}
+// Kommt 2 Sekunden lang gar nichts vom Mikrofon an, hat das iPad die Verarbeitung
+// angehalten. Dann großen Knopf zeigen: ein Tippen startet sie neu.
+function checkSilent(sum,now){
+  const dead=sum===0||(ctx&&ctx.state!=='running');
+  if(!dead){silentSince=0;$('tapFix').classList.remove('on');return}
+  silentSince=silentSince||now;
+  if(now-silentSince>2000)$('tapFix').classList.add('on');
+}
 function micError(t,x){$('micErrT').textContent=t;$('micErrX').textContent=x;$('micErr').classList.add('on');document.body.classList.remove('present')}
 function stopMic(){running=false;calib=null;if(mic)mic.getTracks().forEach(t=>t.stop());mic=null;level=0;drawMeter();$('liveV').textContent='–';updatePause();if(tTotal)timerStatus();else setMode('idle','Gestoppt','Oben auf „Starten“ tippen')}
 
@@ -383,8 +408,8 @@ function stopMic(){running=false;calib=null;if(mic)mic.getTracks().forEach(t=>t.
 async function startCalib(){if(!(await startMic()))return;calib={until:performance.now()+15000,s:[]};$('calib').disabled=true}
 function finishCalib(){
   const s=calib.s.sort((a,b)=>a-b),p=s[Math.floor(s.length*.85)]||0;calib=null;$('calib').disabled=false;
-  const g=Math.max(1,Math.min(40,Math.round(S.gain*45/Math.max(p,1))));
-  const p2=p*g/S.gain;S.gain=g;S.limit=Math.max(20,Math.min(95,Math.round(p2+15)));
+  const g=Math.max(1,Math.min(40,Math.round(S.gain+(45-p)*55/100)));
+  const p2=Math.max(0,Math.min(100,p+(g-S.gain)*100/55));S.gain=g;S.limit=Math.max(20,Math.min(95,Math.round(p2+15)));
   $('gainIn').value=S.gain;$('limitIn').value=S.limit;save();showVals();drawMeter();
   flashMsg('Grenze auf '+S.limit+' % gesetzt',4000);
 }
@@ -450,6 +475,7 @@ $('stopMic').addEventListener('click',stopMic);
 $('plus').addEventListener('click',()=>{if(strikes<S.max){newLamp=strikes;strikes++;saveStrikes();render()}});
 $('minus').addEventListener('click',()=>{if(strikes>0){strikes--;saveStrikes();render()}});
 $('reload').addEventListener('click',()=>location.reload());
+$('tapFix').addEventListener('click',()=>{if(!mic)return;const c=audio();if(c.state!=='running'||silentSince)wire(true);audio();$('tapFix').classList.remove('on')});
 $('micErrClose').addEventListener('click',()=>$('micErr').classList.remove('on'));
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input,select,textarea'))return;
