@@ -121,7 +121,35 @@ details[open]>div{display:flex;flex-direction:column;gap:16px;margin-top:8px}
 body.present header,body.present aside{display:none}
 body.present main{grid-template-columns:minmax(0,1fr);padding:30px 12px}
 body.present #stage{top:30px;height:calc(100dvh - 60px)}
-@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#stage{position:relative;top:0;height:auto;min-height:0}.wrap{height:auto}aside{max-height:none}body.present #stage{height:calc(100dvh - 60px)}}
+/* Kompakte Ansicht: schmales Fenster (Split View, Slide Over) */
+body.present .wrap{height:100%}
+#dock i{font-style:normal}
+@container (max-width:720px){
+  .wrap{padding:12px 10px 78px;gap:clamp(6px,1.4vh,14px)}
+  .info{gap:clamp(6px,1.4vh,14px)}
+  #bell{width:min(60cqw,25dvh)}
+  #status{font-size:clamp(30px,12.5cqw,66px)}
+  body.alarm #status{font-size:clamp(38px,16cqw,84px)}
+  #sub{font-size:clamp(15px,4.8cqw,24px)}
+  body.alarm #sub{font-size:clamp(17px,5.6cqw,28px)}
+  #tm{font-size:clamp(30px,12cqw,64px);gap:8px}
+  body.timeronly #tm{font-size:clamp(56px,25cqw,150px)}
+  #meter{gap:2px;padding:6px;border-radius:8px}
+  .seg{height:clamp(18px,3.6vh,38px);border-radius:2px}
+  #lamps{gap:clamp(5px,2cqw,10px);justify-content:center;flex-wrap:nowrap}
+  .lamp{width:clamp(26px,13cqw,64px);border-width:3px}
+  #conseq{font-size:clamp(14px,4.4cqw,21px)}
+  #conseq.hit{font-size:clamp(18px,6.2cqw,30px)}
+  #dock{left:8px;right:8px;bottom:10px;justify-content:center;gap:6px;flex-wrap:wrap}
+  #dock button{min-height:52px;min-width:52px;padding:0 12px;font-size:22px}
+  #dock button span{display:none}
+  #dock button span.k{display:inline;font-size:16px}
+  #micErr{padding:10px}
+  #micErr>div{font-size:16px;padding:16px;gap:10px}
+  #micErr b{font-size:22px}
+}
+@media(max-width:600px){header h1{display:none}header{padding:28px 10px 10px;gap:8px}header button,header select{flex:1 1 40%}header .back{flex:1 1 40%;justify-content:center}#goBoth{flex-basis:100%}}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}body.present main{padding:24px 6px}#stage{position:relative;top:0;height:auto;min-height:0}.wrap{height:auto}aside{max-height:none}body.present #stage{height:calc(100dvh - 60px)}}
 body.calmfx #gong,body.calmfx #flash,body.calmfx #stage::after,body.calmfx .tape,body.calmfx .waves path,body.calmfx #status,body.calmfx .lamp.new{animation:none!important}
 body.calmfx.alarm #stage::after{opacity:.7}
 @media(prefers-reduced-motion:reduce){#gong,#flash,#stage::after,.tape,.waves path,#status,.lamp{animation:none!important}body.alarm #stage::after{opacity:.7}}
@@ -167,12 +195,12 @@ body.calmfx.alarm #stage::after{opacity:.7}
       </div>
     </div>
     <div id="dock">
-      <button id="pauseBtn">⏸ Pause</button>
-      <button id="againBtn" class="hide">↻ Noch mal</button>
-      <button id="clearBtn">↺ Lampen löschen</button>
-      <button id="addAmpel" class="hide">＋ Ampel</button>
-      <button id="addTimer" class="hide">＋ Timer</button>
-      <button id="setBtn">⚙ Einstellungen</button>
+      <button id="pauseBtn" aria-label="Pause"><i>⏸</i> <span>Pause</span></button>
+      <button id="againBtn" class="hide"><i>↻</i> <span class="k">Noch mal</span></button>
+      <button id="clearBtn" aria-label="Lampen löschen"><i>↺</i> <span>Lampen löschen</span></button>
+      <button id="addAmpel" class="hide" aria-label="Ampel dazu"><i>＋</i> <span class="k">Ampel</span></button>
+      <button id="addTimer" class="hide" aria-label="Timer dazu"><i>＋</i> <span class="k">Timer</span></button>
+      <button id="setBtn" aria-label="Einstellungen"><i>⚙</i> <span>Einstellungen</span></button>
     </div>
     <div id="micErr" role="alert"><div><b id="micErrT">Mikrofon gesperrt</b><span id="micErrX"></span><div class="row"><button id="reload" class="main">Neu laden</button><button id="micErrClose">Schließen</button></div></div></div>
   </section>
@@ -398,12 +426,13 @@ $('addAmpel').addEventListener('click',()=>go(true,false));
 $('addTimer').addEventListener('click',()=>go(false,true));
 $('stopTimer').addEventListener('click',()=>startTimer(0));
 $('setBtn').addEventListener('click',()=>present(false));
+function lbl(id,ic,t,keep){const b=$(id);b.innerHTML='<i>'+ic+'</i> <span'+(keep?' class="k"':'')+'>'+t+'</span>';b.setAttribute('aria-label',t)}
 function updatePause(){
   const tRun=tTotal>0&&tLeft>0,tEnded=tTotal>0&&tLeft<=0,hide=(id,h)=>$(id).classList.toggle('hide',h);
-  $('pauseBtn').textContent=paused==='timer'?'▶ Weiter messen':paused?'▶ Weiter':'⏸ Pause';
+  paused==='timer'?lbl('pauseBtn','▶','Weiter messen'):paused?lbl('pauseBtn','▶','Weiter'):lbl('pauseBtn','⏸','Pause');
   hide('pauseBtn',!running&&!tRun);hide('againBtn',!tEnded);hide('clearBtn',!running);
   hide('addAmpel',running);hide('addTimer',tRun||tEnded);
-  $('againBtn').textContent='↻ Noch mal '+S.timerMin+' Min';
+  lbl('againBtn','↻',S.timerMin+' Min',true);
   document.body.classList.toggle('timeronly',!running&&tTotal>0);
 }
 $('againBtn').addEventListener('click',()=>startTimer(S.timerMin));
@@ -411,9 +440,9 @@ $('pauseBtn').addEventListener('click',()=>{if(paused==='timer')startTimer(0);pa
 const clear=()=>{strikes=0;restMsg='';saveStrikes();render()};
 let undo=null,undoT=0;
 $('clearBtn').addEventListener('click',()=>{
-  if(undo!==null){strikes=undo;undo=null;clearTimeout(undoT);saveStrikes();render();$('clearBtn').textContent='↺ Lampen löschen';$('clear2').textContent='Lampen löschen';return}
-  if(!strikes)return;undo=strikes;clear();$('clearBtn').textContent='↶ Rückgängig';
-  undoT=setTimeout(()=>{undo=null;$('clearBtn').textContent='↺ Lampen löschen';$('clear2').textContent='Lampen löschen'},5000);$('clear2').textContent='↶ Rückgängig';
+  if(undo!==null){strikes=undo;undo=null;clearTimeout(undoT);saveStrikes();render();lbl('clearBtn','↺','Lampen löschen');$('clear2').textContent='Lampen löschen';return}
+  if(!strikes)return;undo=strikes;clear();lbl('clearBtn','↶','Rückgängig',true);
+  undoT=setTimeout(()=>{undo=null;lbl('clearBtn','↺','Lampen löschen');$('clear2').textContent='Lampen löschen'},5000);$('clear2').textContent='↶ Rückgängig';
 });$('clear2').addEventListener('click',()=>$('clearBtn').click());
 $('test').addEventListener('click',()=>{audio();alarm(false)});
 $('calib').addEventListener('click',startCalib);
