@@ -66,6 +66,11 @@ body.alarm #sub{color:#fff;font-size:clamp(22px,4vh,44px);font-weight:800}
 body.calm #sub,body.warn #sub,body.over #sub,body.good #sub{color:var(--ink)}
 #tm{display:none;align-items:center;gap:14px;font:800 clamp(34px,7vh,84px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
 #tm.on{display:flex}
+body.timeronly #meter,body.timeronly #lamps,body.timeronly #conseq,body.timeronly #bell{display:none}
+#stage canvas.ruhe{display:none}body.timeronly #stage canvas.ruhe{display:block}
+body.timeronly .wrap{grid-template-columns:minmax(0,1fr)!important}body.timeronly .info{align-items:center!important;text-align:center!important}
+body.timeronly #status{color:#cfe3df}
+body.timeronly #tm{font-size:clamp(80px,min(24vh,14cqw),280px)}
 #tm svg{width:1em;height:1em;transform:rotate(-90deg)}
 #tm circle{fill:none;stroke-width:6}
 #tmTrack{stroke:#2a2d31}#tmProg{stroke:var(--amber);stroke-linecap:round}
@@ -121,14 +126,17 @@ body.calmfx #gong,body.calmfx #flash,body.calmfx #stage::after,body.calmfx .tape
 body.calmfx.alarm #stage::after{opacity:.7}
 @media(prefers-reduced-motion:reduce){#gong,#flash,#stage::after,.tape,.waves path,#status,.lamp{animation:none!important}body.alarm #stage::after{opacity:.7}}
 </style>
+<script src="../assets/ruhe.js"></script>
 </head>
 <body class="idle">
 <div class="tape top"></div>
 <header>
   <a class="back" href="../">← Werkzeuge</a>
   <h1>Lärmampel</h1>
-  <select id="timerSel" aria-label="Timer" style="width:auto"></select>
-  <button id="start" class="main">Ampel starten</button>
+  <select id="timerSel" aria-label="Timer-Dauer" style="width:auto"></select>
+  <button id="goTimer">Timer starten</button>
+  <button id="goAmpel">Ampel starten</button>
+  <button id="goBoth" class="main">Beides starten</button>
 </header>
 <main>
   <section id="stage" aria-live="polite">
@@ -154,12 +162,14 @@ body.calmfx.alarm #stage::after{opacity:.7}
       <button id="pauseBtn">⏸ Pause</button>
       <button id="againBtn" class="hide">↻ Noch mal</button>
       <button id="clearBtn">↺ Lampen löschen</button>
+      <button id="addAmpel" class="hide">＋ Ampel</button>
+      <button id="addTimer" class="hide">＋ Timer</button>
       <button id="setBtn">⚙ Einstellungen</button>
     </div>
     <div id="micErr" role="alert"><div><b id="micErrT">Mikrofon gesperrt</b><span id="micErrX"></span><div class="row"><button id="reload" class="main">Neu laden</button><button id="micErrClose">Schließen</button></div></div></div>
   </section>
   <aside>
-    <p class="howto">Tippe <b>„Ampel starten“</b>. Die Klasse sieht dann nur die Anzeige. Mit <b>⚙ Einstellungen</b> unten rechts kommst du hierher zurück.</p>
+    <p class="howto">Oben wählen: <b>Timer</b>, <b>Ampel</b> oder <b>beides</b> starten. Die Klasse sieht dann nur die Anzeige. Mit <b>⚙ Einstellungen</b> unten rechts kommst du hierher zurück.</p>
     <div id="live">Gerade gemessen <span class="val" id="liveV">–</span></div>
     <label><span class="lh">Grenze (ab hier wird es rot)<span class="val" id="limitV"></span></span>
       <input type="range" id="limitIn" min="5" max="95">
@@ -199,7 +209,7 @@ body.calmfx.alarm #stage::after{opacity:.7}
         <label class="chk"><input type="checkbox" id="calmIn"> Reizarm: kein Beben und Blitzen, Ton halb so laut</label>
         <label class="chk"><input type="checkbox" id="stopIn"> Ampel pausiert, wenn der Timer abgelaufen ist</label>
         <div class="row"><button id="minus">Lampe − 1</button><button id="plus">Lampe + 1</button></div>
-        <button id="stopMic">Messung beenden</button>
+        <div class="row"><button id="stopMic">Ampel beenden</button><button id="stopTimer">Timer beenden</button></div>
       </div>
     </details>
   </aside>
@@ -208,7 +218,7 @@ body.calmfx.alarm #stage::after{opacity:.7}
 <script>
 {
 const $=id=>document.getElementById(id);
-const D={limit:60,gain:10,hold:1500,grace:30,recover:5,sound:'bell',vol:55,max:5,conseq:'Neustart: 3 Minuten Flüsterarbeit',timerMin:0,stopOnEnd:true,calmfx:false};
+const D={limit:60,gain:10,hold:1500,grace:30,recover:5,sound:'bell',vol:55,max:5,conseq:'Neustart: 3 Minuten Flüsterarbeit',timerMin:10,stopOnEnd:true,calmfx:false};
 const S={...D};
 try{Object.assign(S,JSON.parse(localStorage.getItem('laermampel')||'{}'))}catch(e){}
 if(!['bell','gong','buzz','none'].includes(S.sound))S.sound=S.sound==='buzzer'?'buzz':'bell';
@@ -239,7 +249,7 @@ function drawMeter(){
   segs.forEach((s,i)=>{s.className='seg'+(i<lit?(i>=lim?' r':i>=lim*.75?' a':' g'):'')+(i===lim?' lim':'')});
 }
 function setMode(m,text,sub){
-  if(m!==mode){const keep=['present','calmfx'].filter(c=>document.body.classList.contains(c));document.body.className=[m,...keep].join(' ');mode=m}
+  if(m!==mode){const keep=['present','calmfx','timeronly'].filter(c=>document.body.classList.contains(c));document.body.className=[m,...keep].join(' ');mode=m}
   if($('status').textContent!==text)$('status').textContent=text;
   if($('sub').textContent!==(sub||''))$('sub').textContent=sub||'';
 }
@@ -322,7 +332,7 @@ async function startMic(){
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     const c=audio();an=c.createAnalyser();an.fftSize=2048;buf=new Float32Array(an.fftSize);
     c.createMediaStreamSource(stream).connect(an);
-    running=true;mic=stream;last=0;paused=false;updatePause();keepAwake();$('start').textContent='Zur Anzeige';requestAnimationFrame(loop);return true;
+    running=true;mic=stream;last=0;paused=false;updatePause();keepAwake();requestAnimationFrame(loop);return true;
   }catch(e){
     if(e.name==='NotFoundError')micError('Kein Mikrofon gefunden','An diesem Gerät wurde kein Mikrofon gefunden. Ist eines angeschlossen oder eingeschaltet?');
     else micError('Mikrofon gesperrt','Der Browser hat das Mikrofon blockiert. Tippe oben in der Adresszeile auf das Schloss (Tafel, Chrome) bzw. auf „aA“ (iPad, Safari) und erlaube „Mikrofon“. Danach auf „Neu laden“ tippen.');
@@ -331,7 +341,7 @@ async function startMic(){
 }
 let mic=null;
 function micError(t,x){$('micErrT').textContent=t;$('micErrX').textContent=x;$('micErr').classList.add('on');document.body.classList.remove('present')}
-function stopMic(){running=false;calib=null;startTimer(0);if(mic)mic.getTracks().forEach(t=>t.stop());mic=null;level=0;drawMeter();$('liveV').textContent='–';$('start').textContent='Ampel starten';setMode('idle','Gestoppt','Tippe „Ampel starten“')}
+function stopMic(){running=false;calib=null;if(mic)mic.getTracks().forEach(t=>t.stop());mic=null;level=0;drawMeter();$('liveV').textContent='–';updatePause();if(tTotal)timerStatus();else setMode('idle','Gestoppt','Oben auf „Starten“ tippen')}
 
 // Einmessen
 async function startCalib(){if(!(await startMic()))return;calib={until:performance.now()+15000,s:[]};$('calib').disabled=true}
@@ -346,31 +356,50 @@ function finishCalib(){
 // Timer
 const C=2*Math.PI*20;$('tmProg').style.strokeDasharray=C;
 let tTotal=0,tLeft=0,tEnd=0,tTick=0;
-$('timerSel').innerHTML=[0,5,10,15,20,30,45].map(m=>`<option value="${m}">${m?'Timer: '+m+' Min':'Ohne Timer'}</option>`).join('');
-$('timerSel').value=S.timerMin;
+$('timerSel').innerHTML=[3,5,10,15,20,30,45].map(m=>`<option value="${m}">${m} Min</option>`).join('');
+$('timerSel').value=S.timerMin;if($('timerSel').value!==String(S.timerMin)){S.timerMin=10;$('timerSel').value=10}
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 function drawTimer(){$('tmTime').textContent=fmt(tLeft);$('tmProg').style.strokeDashoffset=tTotal?C*(1-tLeft/tTotal):0;$('tm').classList.toggle('last',tLeft<=60&&tLeft>0);$('tm').classList.toggle('on',tTotal>0)}
 function startTimer(min){
-  clearInterval(tTick);if(min&&paused){paused=false;updatePause()}tTotal=tLeft=min*60;drawTimer();if(!min)return;
+  clearInterval(tTick);if(min&&paused){paused=false}tTotal=tLeft=min*60;drawTimer();updatePause();timerStatus();if(!min)return;
   tEnd=performance.now()+tLeft*1000;
-  tTick=setInterval(()=>{if(paused==='user'){tEnd+=500;return}tLeft=(tEnd-performance.now())/1000;if(tLeft<=0){tLeft=0;clearInterval(tTick);timerDone()}drawTimer()},500);
+  tTick=setInterval(()=>{if(paused==='user'){tEnd+=500;return}tLeft=(tEnd-performance.now())/1000;if(tLeft<=0){tLeft=0;clearInterval(tTick);timerDone()}drawTimer();timerStatus()},500);
 }
-function timerDone(){tone(S.sound==='none'?'none':'gong');if(S.stopOnEnd){paused='timer';updatePause()}}
-$('timerSel').addEventListener('change',()=>{S.timerMin=+$('timerSel').value;save();if(running)startTimer(S.timerMin)});
+function timerDone(){audio();tone(S.sound==='none'?'none':'gong');if(S.stopOnEnd&&running)paused='timer';updatePause();timerStatus()}
+// Anzeige, wenn nur der Timer läuft
+function timerStatus(){
+  if(running)return;
+  if(tTotal&&tLeft>0)setMode('calm',paused==='user'?'Pause':'Arbeitszeit',paused==='user'?'Der Timer ist angehalten':'');
+  else if(tTotal)setMode('idle','Zeit ist um','Gut gearbeitet!');
+}
+$('timerSel').addEventListener('change',()=>{S.timerMin=+$('timerSel').value;save();if(tTotal&&tLeft>0)startTimer(S.timerMin)});
 
 // Bedienung
 function present(on){document.body.classList.toggle('present',on)}
-$('start').addEventListener('click',async()=>{
-  const was=running;
-  if(!(await startMic()))return;
-  present(true);
+async function go(ampel,timer){
+  audio();
+  if(ampel&&!running){if(!(await startMic()))return;setTimeout(()=>restMsg='',8000)}
+  if(timer)startTimer(S.timerMin);
+  present(true);keepAwake();
   try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
-  if(!was){startTimer(S.timerMin);setTimeout(()=>restMsg='',8000)}
-});
+}
+$('goAmpel').addEventListener('click',()=>go(true,false));
+$('goTimer').addEventListener('click',()=>go(false,true));
+$('goBoth').addEventListener('click',()=>go(true,true));
+$('addAmpel').addEventListener('click',()=>go(true,false));
+$('addTimer').addEventListener('click',()=>go(false,true));
+$('stopTimer').addEventListener('click',()=>startTimer(0));
 $('setBtn').addEventListener('click',()=>present(false));
-function updatePause(){$('pauseBtn').textContent=paused==='timer'?'▶ Weiter messen':paused?'▶ Weiter':'⏸ Pause';$('againBtn').classList.toggle('hide',paused!=='timer'||!S.timerMin);$('againBtn').textContent='↻ Noch mal '+S.timerMin+' Min'}
+function updatePause(){
+  const tRun=tTotal>0&&tLeft>0,tEnded=tTotal>0&&tLeft<=0,hide=(id,h)=>$(id).classList.toggle('hide',h);
+  $('pauseBtn').textContent=paused==='timer'?'▶ Weiter messen':paused?'▶ Weiter':'⏸ Pause';
+  hide('pauseBtn',!running&&!tRun);hide('againBtn',!tEnded);hide('clearBtn',!running);
+  hide('addAmpel',running);hide('addTimer',tRun||tEnded);
+  $('againBtn').textContent='↻ Noch mal '+S.timerMin+' Min';
+  document.body.classList.toggle('timeronly',!running&&tTotal>0);
+}
 $('againBtn').addEventListener('click',()=>startTimer(S.timerMin));
-$('pauseBtn').addEventListener('click',()=>{if(paused==='timer')startTimer(0);paused=paused?false:'user';overSince=0;calmMs=0;updatePause()});
+$('pauseBtn').addEventListener('click',()=>{if(paused==='timer')startTimer(0);paused=paused?false:'user';overSince=0;calmMs=0;updatePause();timerStatus()});
 const clear=()=>{strikes=0;restMsg='';saveStrikes();render()};
 let undo=null,undoT=0;
 $('clearBtn').addEventListener('click',()=>{
@@ -400,6 +429,7 @@ document.addEventListener('visibilitychange',()=>{
   const tr=mic&&mic.getAudioTracks()[0];
   if(!tr||tr.readyState==='ended'||tr.muted){stopMic();micError('Mikrofon unterbrochen','Das Gerät war gesperrt oder eine andere App hat das Mikrofon benutzt. Tippe auf „Neu laden“ und dann wieder auf „Ampel starten“.')}
 });
+Ruhe.mount($('stage'));
 document.body.classList.toggle('calmfx',S.calmfx);
 showVals();render();drawMeter();updatePause();
 }

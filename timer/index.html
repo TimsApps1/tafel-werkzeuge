@@ -20,8 +20,13 @@ body.last #time{color:var(--red)}
 body.done .stage{animation:flash .5s steps(2) 6}
 body.done #label{color:var(--red)}
 @keyframes flash{50%{background:var(--red2)}}
+#ring,#label{position:relative;z-index:1}
+#label{color:#cfe3df}
+body.done canvas.ruhe{opacity:.3}
+body.noruhe canvas.ruhe{display:none}
 @media(prefers-reduced-motion:reduce){body.done .stage{animation:none;background:var(--red2)}}
 </style>
+<script src="../assets/ruhe.js"></script>
 </head>
 <body>
 <div class="tape"></div>
@@ -47,6 +52,7 @@ body.done #label{color:var(--red)}
     <label>Ton am Ende
       <select id="soundIn"><option value="bell">Klingel</option><option value="gong">Gong</option><option value="none">Kein Ton</option></select>
     </label>
+    <label style="flex-direction:row;align-items:center;gap:10px;font-weight:400"><input type="checkbox" id="ruheIn" style="width:24px;height:24px;accent-color:var(--red)"> Ruhiger Hintergrund (Zellen und Moleküle)</label>
     <button id="reset">Zurücksetzen</button>
     <p class="hint">Die letzte Minute wird rot. <b>Leertaste</b> startet und pausiert, <b>R</b> setzt zurück. Doppeltipp auf die Uhr holt die Einstellungen zurück.</p>
   </aside>
@@ -54,7 +60,7 @@ body.done #label{color:var(--red)}
 <script>
 {
 const $=id=>document.getElementById(id);
-const S={total:300,label:'Arbeitsphase',sound:'bell'};
+const S={total:300,label:'Arbeitsphase',sound:'bell',ruhe:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem('timer')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('timer',JSON.stringify(S))}catch(e){}};
 const C=2*Math.PI*90;$('prog').style.strokeDasharray=C;
@@ -102,6 +108,9 @@ document.addEventListener('keydown',e=>{
   if(e.key===' '){e.preventDefault();$('go').click()}
   if(e.key==='r'||e.key==='R')setTotal(S.total);
 });
+const Ru=$('ruheIn');Ru.checked=S.ruhe;document.body.classList.toggle('noruhe',!S.ruhe);
+Ru.addEventListener('change',()=>{S.ruhe=Ru.checked;save();document.body.classList.toggle('noruhe',!S.ruhe)});
+Ruhe.mount($('stage'));
 draw();
 }
 </script>
