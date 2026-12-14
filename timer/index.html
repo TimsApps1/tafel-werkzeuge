@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Timer</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+#ring{width:min(78vw,62vh,560px);aspect-ratio:1;position:relative}
+#ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+#ring circle{fill:none;stroke-width:14}
+#track{stroke:#2a2d31}
+#prog{stroke:var(--amber);stroke-linecap:round;transition:stroke .3s}
+#time{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 clamp(64px,14vw,180px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+#label{color:var(--mute)}
+.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+body.last #prog{stroke:var(--red)}
+body.last #time{color:var(--red)}
+body.done .stage{animation:flash .5s steps(2) 6}
+body.done #label{color:var(--red)}
+@keyframes flash{50%{background:var(--red2)}}
+@media(prefers-reduced-motion:reduce){body.done .stage{animation:none;background:var(--red2)}}
+</style>
+</head>
+<body>
+<div class="tape"></div>
+<header>
+  <a class="back cfg" href="../">← Werkzeuge</a>
+  <h1>Timer</h1>
+  <button id="go" class="main">Start</button>
+  <button id="present" class="cfg">Nur Anzeige</button>
+  <button id="fs">Vollbild</button>
+</header>
+<main>
+  <section class="stage" id="stage">
+    <div id="ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle id="track" cx="100" cy="100" r="90"/><circle id="prog" cx="100" cy="100" r="90"/></svg><div id="time">05:00</div></div>
+    <div class="big" id="label">Arbeitsphase</div>
+  </section>
+  <aside>
+    <h2>Einstellungen</h2>
+    <div class="presets" id="presets"></div>
+    <div class="row"><button id="minus">− 1 Min</button><button id="plus">+ 1 Min</button></div>
+    <label>Text unter der Uhr
+      <input type="text" id="labelIn" value="Arbeitsphase">
+    </label>
+    <label>Ton am Ende
+      <select id="soundIn"><option value="bell">Klingel</option><option value="gong">Gong</option><option value="none">Kein Ton</option></select>
+    </label>
+    <button id="reset">Zurücksetzen</button>
+    <p class="hint">Die letzte Minute wird rot. <b>Leertaste</b> startet und pausiert, <b>R</b> setzt zurück. Doppeltipp auf die Uhr holt die Einstellungen zurück.</p>
+  </aside>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const S={total:300,label:'Arbeitsphase',sound:'bell'};
+try{Object.assign(S,JSON.parse(localStorage.getItem('timer')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('timer',JSON.stringify(S))}catch(e){}};
+const C=2*Math.PI*90;$('prog').style.strokeDasharray=C;
+let left=S.total,endAt=0,tick=0,ctx;
+
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+function draw(){
+  $('time').textContent=fmt(left);
+  $('prog').style.strokeDashoffset=C*(1-Math.max(0,left)/S.total);
+  document.body.classList.toggle('last',left<=60&&left>0);
+  $('go').textContent=tick?'Pause':left<S.total&&left>0?'Weiter':'Start';
+}
+function setTotal(sec){stop();S.total=Math.max(10,sec);left=S.total;save();document.body.classList.remove('done');draw()}
+function stop(){clearInterval(tick);tick=0}
+function start(){
+  if(left<=0)left=S.total;
+  document.body.classList.remove('done');
+  endAt=performance.now()+left*1000;
+  tick=setInterval(()=>{left=(endAt-performance.now())/1000;if(left<=0){left=0;stop();finish()}draw()},200);draw();
+}
+function finish(){document.body.classList.add('done');ring();draw()}
+function ring(){
+  if(S.sound==='none')return;
+  try{ctx=ctx||new AudioContext();ctx.resume()}catch(e){return}
+  const t=ctx.currentTime,g=ctx.createGain();g.connect(ctx.destination);
+  const osc=(f,w,s,d)=>{const o=ctx.createOscillator();o.type=w;o.frequency.setValueAtTime(f,s);o.connect(g);o.start(s);o.stop(s+d)};
+  if(S.sound==='bell'){for(let i=0;i<20;i++){const s=t+i*.07;g.gain.setValueAtTime(.4,s);g.gain.exponentialRampToValueAtTime(.08,s+.065);[1180,1790,2560].forEach(f=>osc(f,'triangle',s,.07))}g.gain.setValueAtTime(.08,t+1.4);g.gain.exponentialRampToValueAtTime(.001,t+2.2)}
+  else{g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+3);[220,331,554].forEach(f=>osc(f,'sine',t,3))}
+}
+
+$('presets').innerHTML=[1,2,3,5,10,15,20,30,45].map(m=>`<button data-m="${m}">${m} Min</button>`).join('');
+$('presets').addEventListener('click',e=>{const m=e.target.dataset.m;if(m)setTotal(m*60)});
+$('plus').addEventListener('click',()=>{S.total+=60;left+=60;if(tick)endAt+=60000;save();draw()});
+$('minus').addEventListener('click',()=>{if(S.total<=60)return;S.total-=60;left=Math.max(0,left-60);if(tick)endAt-=60000;save();draw()});
+$('go').addEventListener('click',()=>{try{ctx=ctx||new AudioContext();ctx.resume()}catch(e){}tick?(stop(),draw()):start()});
+$('reset').addEventListener('click',()=>setTotal(S.total));
+const L=$('labelIn');L.value=S.label;$('label').textContent=S.label;
+L.addEventListener('input',()=>{S.label=L.value;$('label').textContent=L.value;save()});
+const So=$('soundIn');So.value=S.sound;So.addEventListener('input',()=>{S.sound=So.value;save()});
+$('present').addEventListener('click',()=>document.body.classList.toggle('present'));
+$('stage').addEventListener('dblclick',()=>document.body.classList.remove('present'));
+$('fs').addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}});
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select,textarea'))return;
+  if(e.key===' '){e.preventDefault();$('go').click()}
+  if(e.key==='r'||e.key==='R')setTotal(S.total);
+});
+draw();
+}
+</script>
+</body>
+</html>

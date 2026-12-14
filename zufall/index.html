@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zufallsauswahl</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+#name{font:800 clamp(56px,11vw,150px)/1 "Barlow Condensed",sans-serif;text-align:center;color:var(--blue);min-height:1em}
+#name.roll{color:var(--mute)}
+#info{color:var(--mute);font-size:20px;text-align:center}
+#groups{display:none;width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}
+#groups.on{display:grid}
+.grp{background:#111;border:2px solid var(--line);border-radius:12px;padding:14px}
+.grp b{font:800 26px "Barlow Condensed",sans-serif;color:var(--blue);text-transform:uppercase}
+.grp div{font-size:clamp(18px,2vw,24px)}
+textarea{min-height:200px;resize:vertical}
+select{width:100%}
+</style>
+</head>
+<body>
+<div class="tape"></div>
+<header>
+  <a class="back cfg" href="../">← Werkzeuge</a>
+  <h1>Zufallsauswahl</h1>
+  <button id="draw" class="main">Name ziehen</button>
+  <button id="present" class="cfg">Nur Anzeige</button>
+  <button id="fs">Vollbild</button>
+</header>
+<main>
+  <section class="stage" id="stage">
+    <div id="name">?</div>
+    <div id="info"></div>
+    <div id="groups"></div>
+  </section>
+  <aside>
+    <h2>Klasse</h2>
+    <label>Gespeicherte Klasse
+      <select id="cls"></select>
+    </label>
+    <div class="row"><button id="newCls">Neue Klasse</button><button id="delCls">Klasse löschen</button></div>
+    <label>Namen (einer pro Zeile)
+      <textarea id="names" spellcheck="false"></textarea>
+      <small>Die Namen bleiben nur in diesem Browser auf diesem Gerät. Sie werden nirgends hochgeladen.</small>
+    </label>
+    <label><span><input type="checkbox" id="noRepeat" checked> Niemand doppelt, bis alle dran waren</span></label>
+    <button id="restart">Alle wieder in den Topf</button>
+    <h2>Gruppen</h2>
+    <div class="row"><input type="number" id="size" min="2" max="10" value="4" aria-label="Personen pro Gruppe"><button id="mkGroups">Gruppen bilden</button></div>
+  </aside>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+let D={cur:'Meine Klasse',classes:{'Meine Klasse':''}},pot=[],rolling=0;
+try{const s=JSON.parse(localStorage.getItem('zufall')||'null');if(s&&s.classes)D=s}catch(e){}
+const save=()=>{try{localStorage.setItem('zufall',JSON.stringify(D))}catch(e){}};
+const list=()=>$('names').value.split('\n').map(s=>s.trim()).filter(Boolean);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function fillCls(){
+  $('cls').innerHTML=Object.keys(D.classes).map(k=>`<option>${esc(k)}</option>`).join('');
+  $('cls').value=D.cur;$('names').value=D.classes[D.cur]||'';pot=[];info();
+}
+function info(){const n=list().length;$('info').textContent=n?($('noRepeat').checked?`Noch ${pot.length||n} von ${n} im Topf`:`${n} Namen`):'Rechts Namen eintragen'}
+
+$('draw').addEventListener('click',()=>{
+  const all=list();if(!all.length||rolling)return;
+  $('groups').classList.remove('on');$('name').style.display='';
+  if(!$('noRepeat').checked||!pot.length)pot=shuffle(all);
+  const pick=$('noRepeat').checked?pot.pop():all[Math.floor(Math.random()*all.length)];
+  const el=$('name');el.classList.add('roll');let n=0;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  rolling=setInterval(()=>{el.textContent=all[Math.floor(Math.random()*all.length)];if(++n>(reduce?0:14)){clearInterval(rolling);rolling=0;el.textContent=pick;el.classList.remove('roll');info()}},70);
+});
+$('mkGroups').addEventListener('click',()=>{
+  const all=shuffle(list()),size=Math.max(2,+$('size').value||4);if(!all.length)return;
+  const k=Math.max(1,Math.round(all.length/size)),g=Array.from({length:k},()=>[]);
+  all.forEach((n,i)=>g[i%k].push(n));
+  $('name').style.display='none';$('info').textContent=`${k} Gruppen`;
+  $('groups').innerHTML=g.map((m,i)=>`<div class="grp"><b>Gruppe ${i+1}</b>${m.map(x=>`<div>${esc(x)}</div>`).join('')}</div>`).join('');
+  $('groups').classList.add('on');
+});
+$('names').addEventListener('input',()=>{D.classes[D.cur]=$('names').value;save();pot=[];info()});
+$('cls').addEventListener('change',()=>{D.cur=$('cls').value;save();fillCls()});
+const ask=$('newCls');
+ask.addEventListener('click',()=>{let i=Object.keys(D.classes).length+1,n='Klasse '+i;while(D.classes[n])n='Klasse '+(++i);D.classes[n]='';D.cur=n;save();fillCls();$('names').focus()});
+$('delCls').addEventListener('click',()=>{if(Object.keys(D.classes).length<2){D.classes[D.cur]=''}else delete D.classes[D.cur];D.cur=Object.keys(D.classes)[0];save();fillCls()});
+$('noRepeat').addEventListener('change',()=>{pot=[];info()});
+$('restart').addEventListener('click',()=>{pot=[];$('name').textContent='?';info()});
+$('present').addEventListener('click',()=>document.body.classList.toggle('present'));
+$('stage').addEventListener('dblclick',()=>document.body.classList.remove('present'));
+$('fs').addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}});
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;if(e.key===' '||e.key==='Enter'){e.preventDefault();$('draw').click()}});
+fillCls();
+}
+</script>
+</body>
+</html>
