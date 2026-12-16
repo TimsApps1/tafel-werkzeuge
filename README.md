@@ -36,3 +36,7 @@ Die Datei `.nojekyll` braucht nur GitHub Pages; auf einem anderen Server schadet
 ## Auf dem iPad als App
 
 Seite in Safari öffnen, Teilen-Knopf (Quadrat mit Pfeil) → „Zum Home-Bildschirm“. Dann erscheint die rote Glocke als Symbol „Tafel“.
+
+## Neue Version veröffentlichen
+
+Bei jeder Änderung die Versionsnummer an drei Stellen um 1 erhöhen: `version.json`, `const V` in `assets/update.js` und die Zeile „Stand … · Version …“ auf der Startseite und in der Lärmampel. Geöffnete Seiten zeigen dann oben „Neue Version verfügbar“ mit Knopf „Aktualisieren“.

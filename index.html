@@ -30,7 +30,7 @@ footer{padding:0 20px 20px;color:var(--mute);font-size:14px}
 <div class="tape"></div>
 <header><h1>Tafel-Werkzeuge</h1></header>
 <nav class="grid" id="grid"></nav>
-<footer>Alle Werkzeuge laufen im Browser. Es werden keine Daten an einen Server geschickt.<br>Stand 16.12.2026 · Version 5</footer>
+<footer>Alle Werkzeuge laufen im Browser. Es werden keine Daten an einen Server geschickt.<br>Stand 16.12.2026 · Version 6</footer>
 <script>
 {
 const tools=[
@@ -42,5 +42,6 @@ const tools=[
 document.getElementById('grid').innerHTML=tools.map(t=>`<a class="tile" href="${t.href}" style="--c:${t.c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t.icon}</svg><div><b>${t.name}</b><br><span>${t.text}</span></div></a>`).join('');
 }
 </script>
+<script src="assets/update.js"></script>
 </body>
 </html>
