@@ -278,7 +278,7 @@ body.calmfx.alarm #stage::after{opacity:.7}
         <div class="row"><button id="stopMic">Ampel beenden</button><button id="stopTimer">Timer beenden</button></div>
       </div>
     </details>
-    <p class="small" style="margin:0;text-align:center">Stand 16.12.2026 · Version 4</p>
+    <p class="small" style="margin:0;text-align:center">Stand 16.12.2026 · Version 5</p>
   </aside>
 </main>
 <div class="tape bot"></div>
@@ -475,10 +475,14 @@ $('timerSel').addEventListener('change',()=>{S.timerMin=+$('timerSel').value;sav
 // Bedienung
 function present(on){document.body.classList.toggle('present',on);fitMini()}
 // Kleines Fenster (z. B. Eckfenster neben GoodNotes): nur Ring, Timer und Lampen
-function fitMini(){const w=innerWidth,h=innerHeight;document.body.classList.toggle('mini',document.body.classList.contains('present')&&(h<600||w<300||w*h<300000))}
-addEventListener('resize',fitMini);
+const small=()=>{const w=innerWidth,h=innerHeight;return h<600||w<300||w*h<300000};
+function fitMini(){document.body.classList.toggle('mini',document.body.classList.contains('present')&&small())}
+// Wird das Fenster klein gezogen, während Ampel oder Timer laufen: von selbst in die Klassenansicht
+let wasSmall=small();
+addEventListener('resize',()=>{const sm=small();if(sm&&!wasSmall&&(running||tTotal>0))present(true);wasSmall=sm;fitMini()});
 async function go(ampel,timer){
   audio();
+  if(paused==='user'){paused=false;updatePause()}
   if(ampel&&!running){if(!(await startMic()))return;setTimeout(()=>restMsg='',8000)}
   if(timer)startTimer(S.timerMin);
   present(true);keepAwake();
